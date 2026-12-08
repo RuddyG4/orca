@@ -172,7 +172,15 @@ export class StructuredAgentSessionTurnCompletionFeed {
     const asksOnlyQuestions = state.summary.attentionAsksOnlyQuestions === true
     const baseline = this.baselines.get(sessionId)
     if (!baseline || options?.historical || [...baseline.prompts].some((id) => !prompts.has(id))) {
-      this.publishState(session, sessionId, state.pendingPromptIds, cursor)
+      const { pendingPromptIds } = state
+      // The cursor bounds the settlement to prompts raised by then.
+      const journalCursor = { ...cursor }
+      this.subscribers.notifyState({
+        scope: session.params.location,
+        sessionId,
+        pendingPromptIds,
+        journalCursor
+      })
     }
     if (!baseline || options?.historical) {
       this.promptHoldGate.delete(baseline?.promptHolds)
@@ -246,20 +254,6 @@ export class StructuredAgentSessionTurnCompletionFeed {
       ...(settled && !settled.held && baseline.settled
         ? { owed: { ...settled, mark: baseline.settled } }
         : {})
-    })
-  }
-
-  private publishState(
-    session: CompletionFeedSession,
-    sessionId: string,
-    pendingPromptIds: readonly string[],
-    cursor: CompletionFeedCursor
-  ): void {
-    this.subscribers.notifyState({
-      scope: session.params.location,
-      sessionId,
-      pendingPromptIds,
-      journalCursor: { epoch: cursor.epoch, sequence: cursor.sequence }
     })
   }
 

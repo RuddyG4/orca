@@ -38,6 +38,16 @@ it('keeps a viewed prompt banner through views of its chat until it is marked re
   ).toEqual(['prompt:p1'])
 
   registry.record('chat:s1', 'prompt:p1', origin, { viewedPrompt: true })
+  // A settlement read before the prompt was raised knows nothing of it.
+  const earlier = { epoch: 'e1', sequence: 4 }
+  expect(
+    registry.takeSettledPrompts({
+      scope,
+      sessionId: 's1',
+      pendingPromptIds: [],
+      journalCursor: earlier
+    })
+  ).toEqual([])
   expect(
     registry
       .takeSettledPrompts({ scope, sessionId: 's1', pendingPromptIds: [] })

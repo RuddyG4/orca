@@ -48,7 +48,7 @@ export function isStructuredAttentionRead(value: unknown): value is StructuredAt
   )
 }
 
-function isAttentionCursor(value: unknown): value is AgentJournalCursor {
+export function isAttentionCursor(value: unknown): value is AgentJournalCursor {
   return (
     !!value &&
     typeof value === 'object' &&

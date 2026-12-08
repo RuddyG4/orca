@@ -66,7 +66,8 @@ function StructuredAgentSessionOwnedAttention({
   const surfaced = useRef<AgentJournalCursor | undefined>(undefined)
   // A remote prompt this desktop relayed to its phones, until the host says none is pending.
   const relayedPrompt = useRef<
-    { scope: AgentSessionExecutionLocation; raisedAt: number } | undefined
+    | { scope: AgentSessionExecutionLocation; raisedAt: number; journalCursor?: AgentJournalCursor }
+    | undefined
   >(undefined)
   const settleRelayedPrompt = useRef<() => void>(() => {})
   useEffect(() => {
@@ -193,9 +194,14 @@ function StructuredAgentSessionOwnedAttention({
         if (edge.type === 'prompt') {
           if (edge.prompt.sessionId === tab.entityId) {
             if (target.kind === 'environment') {
+              const owedCursor = relayedPrompt.current?.journalCursor
+              const journalCursor =
+                cursor && (!owedCursor || isLaterCursor(cursor, owedCursor)) ? cursor : owedCursor
               relayedPrompt.current = {
                 scope: edge.prompt.scope,
-                raisedAt: Math.max(edge.prompt.raisedAt, relayedPrompt.current?.raisedAt ?? 0)
+                raisedAt: Math.max(edge.prompt.raisedAt, relayedPrompt.current?.raisedAt ?? 0),
+                // Bounds the settle to prompts this tab knew of, so a later one keeps its banner.
+                ...(journalCursor ? { journalCursor: { ...journalCursor } } : {})
               }
             }
             if (useAppStore.getState().settings?.notifications?.suppressWhenFocused === false) {
@@ -246,7 +252,8 @@ function StructuredAgentSessionOwnedAttention({
         window.api?.notifications?.settleStructuredPrompts?.(
           owed.scope,
           tab.entityId,
-          toRuntimeExecutionHostId(target.environmentId)
+          toRuntimeExecutionHostId(target.environmentId),
+          owed.journalCursor
         )
       )
         .then(

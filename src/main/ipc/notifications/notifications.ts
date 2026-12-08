@@ -21,7 +21,10 @@ import {
   type AnnouncedNotification
 } from '../../notifications/announced-notification-registry'
 import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
-import { isStructuredAttentionRead } from '../../../shared/agent-session/view/agent-session-attention'
+import {
+  isAttentionCursor,
+  isStructuredAttentionRead
+} from '../../../shared/agent-session/view/agent-session-attention'
 import { isAgentSessionExecutionLocation } from '../../../shared/agent-session/lifecycle/agent-session-record'
 
 const NOTIFICATION_PERMISSION_IPC_CHANNELS = [
@@ -261,13 +264,15 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
       _event,
       scope: unknown,
       sessionId: unknown,
-      executionHost?: NotificationDispatchRequest['executionHost']
+      executionHost?: NotificationDispatchRequest['executionHost'],
+      journalCursor?: unknown
     ): void => {
       if (isAgentSessionExecutionLocation(scope) && typeof sessionId === 'string' && sessionId) {
         runtime?.reconcileStructuredPromptAttention({
           scope,
           sessionId,
           pendingPromptIds: [],
+          ...(isAttentionCursor(journalCursor) ? { journalCursor } : {}),
           executionHost
         })
       }

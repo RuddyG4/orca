@@ -60,6 +60,8 @@ function StructuredAgentSessionOwnedAttention({
   const readFrontier = useRef<StructuredSubjectRead | undefined>(undefined)
   // Only a mark-read silences a prompt the user is viewing when focus suppression is off.
   const explicitFrontier = useRef<StructuredSubjectRead | undefined>(undefined)
+  // Whether a prompt was handed over while focus suppression was off, so main may keep its banner.
+  const mayKeepPromptBanner = useRef(false)
   // Where the newest edge this tab was handed sits in the journal: what lit its row.
   const surfaced = useRef<AgentJournalCursor | undefined>(undefined)
   // A remote prompt this desktop relayed to its phones, until the host says none is pending.
@@ -154,10 +156,7 @@ function StructuredAgentSessionOwnedAttention({
       stopCapture()
       // A closed chat keeps no prompt banner its viewer held: no settle reaches it after unmount.
       const lastCursor = surfaced.current ?? readFrontier.current?.observedCursor
-      if (
-        lastCursor &&
-        useAppStore.getState().settings?.notifications?.suppressWhenFocused === false
-      ) {
+      if (lastCursor && mayKeepPromptBanner.current) {
         void window.api?.notifications
           ?.dismiss?.(
             [],
@@ -179,6 +178,7 @@ function StructuredAgentSessionOwnedAttention({
       }
       readFrontier.current = undefined
       explicitFrontier.current = undefined
+      mayKeepPromptBanner.current = false
       surfaced.current = undefined
     }
   }, [paneKey, tab.entityId, target])
@@ -197,6 +197,9 @@ function StructuredAgentSessionOwnedAttention({
                 scope: edge.prompt.scope,
                 raisedAt: Math.max(edge.prompt.raisedAt, relayedPrompt.current?.raisedAt ?? 0)
               }
+            }
+            if (useAppStore.getState().settings?.notifications?.suppressWhenFocused === false) {
+              mayKeepPromptBanner.current = true
             }
             const ownRead = (read: StructuredSubjectRead | undefined) =>
               read?.sessionId === tab.entityId && sameStructuredReadTarget(read.target, target)

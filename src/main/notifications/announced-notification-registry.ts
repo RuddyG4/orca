@@ -161,17 +161,15 @@ export function createAnnouncedNotificationRegistry(limits?: {
       if (read && read.intent !== 'closed') {
         frontiers.accept({ reads: [read] }, read.executionHost)
       }
-      return takeSelected(
-        paneKey,
-        (entry) =>
-          !entry.origin ||
-          Boolean(
-            read &&
-            (read.intent === 'closed'
-              ? entry.viewedPrompt
-              : (!entry.viewedPrompt || read.intent === 'explicit') &&
-                notificationWasAcknowledged(entry, { reads: [read] }, read.executionHost))
-          )
+      return takeSelected(paneKey, (entry) =>
+        read?.intent === 'closed'
+          ? entry.viewedPrompt === true
+          : !entry.origin ||
+            Boolean(
+              read &&
+              (!entry.viewedPrompt || read.intent === 'explicit') &&
+              notificationWasAcknowledged(entry, { reads: [read] }, read.executionHost)
+            )
       )
     },
     takeSettledPrompts: (state) => {
@@ -185,7 +183,10 @@ export function createAnnouncedNotificationRegistry(limits?: {
             origin.sessionId === state.sessionId &&
             executionHost === state.executionHost &&
             agentSessionExecutionLocationsEqual(origin.scope, state.scope) &&
-            !pending.has(origin.cause.promptId)
+            !pending.has(origin.cause.promptId) &&
+            // A state read before the prompt was raised knows nothing of it.
+            (state.journalCursor?.epoch !== origin.journalCursor.epoch ||
+              state.journalCursor.sequence >= origin.journalCursor.sequence)
         )
       )
     }
